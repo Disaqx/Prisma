@@ -190,6 +190,11 @@ class ApagarPorPartes(unittest.TestCase):
         self.assertEqual(apagar(lleno(8), "DRAM", "", ["placa", "tl1"]).min(), 200)
         c = apagar(lleno(80), "MOTHERBOARD", "D_LED1", ["tl2", "ram", "placa"])
         self.assertEqual((c[:26].min(), c[26:52].max(), c[52:].min()), (200, 0, 200))
+        # El otro conector es independiente, y se pueden intercambiar
+        self.assertEqual(apagar(lleno(80), "MOTHERBOARD", "D_LED2", ["tl1", "tl2", "tl3"]).min(), 200)
+        self.assertEqual(apagar(lleno(80), "MOTHERBOARD", "D_LED2", ["caja"]).sum(), 0)
+        self.assertEqual(apagar(lleno(80), "MOTHERBOARD", "D_LED1", ["caja"]).min(), 200)
+        self.assertEqual(apagar(lleno(80), "MOTHERBOARD", "D_LED2", ["tl1"], "D_LED2")[:26].sum(), 0)
         self.assertEqual(apagar(lleno(1), "MOTHERBOARD", "LED_C1", ["placa"]).sum(), 0)
         self.assertEqual(apagar(lleno(1), "MOTHERBOARD", "LED_C1", ["tl1"]).min(), 200)
 

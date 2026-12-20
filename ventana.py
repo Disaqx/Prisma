@@ -14,7 +14,7 @@ import webview
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 OCIO = 120
-ANCHO, ALTO = 372, 700
+ANCHO, ALTO = 372, 732
 u32 = ctypes.WinDLL("user32")      # copia propia: windll.user32 la comparte pywebview
 u32.MonitorFromPoint.restype = ctypes.c_void_p
 u32.MonitorFromPoint.argtypes = [w.POINT, ctypes.c_uint32]
