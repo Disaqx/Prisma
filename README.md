@@ -54,11 +54,28 @@ Para probarlo sin tocar el hardware: `.venv\Scripts\pythonw.exe prisma.py --demo
 | Pieza | Luces | Velocidad |
 |---|---|---|
 | 3 × Lian Li UNI FAN TL, hub `0416:7372`, firmware 0.62 | Sí, por el cable ARGB | Sí, por USB |
-| Gigabyte X670 AORUS ELITE AX | Sí | **Sin confirmar:** en la primera prueba los ventiladores de caja no cambiaron |
-| RAM RGB (ENE DRAM) | Sí | |
+| Gigabyte X670 AORUS ELITE AX | Sí | Sí, los *System Fan* |
+| RAM RGB (ENE DRAM, 2 módulos) | Sí | |
 | Radeon RX 9070 XT, Ryzen 7 9800X3D | | Temperatura, consumo y uso |
 
 En otros equipos puede funcionar, pero nadie lo ha comprobado. En **Ventiladores > Probar ventiladores** ves en medio minuto cuáles hacen caso en el tuyo. Si lo pruebas, cuéntalo en *Issues* y adjunta `prisma.log`.
+
+## Si algo no va
+
+| Qué pasa | Qué hacer |
+|---|---|
+| Las luces no cambian y sale un aviso amarillo | L-Connect o GIGABYTE Control Center están abiertos: pulsa **Cerrar y usar Prisma** |
+| La placa o la RAM cambian de color y los Lian Li no | Falta activar **MB Lighting Sync** en L-Connect, o el cable ARGB no está puesto |
+| Los botones de Lian Li no apagan nada | **Ajustes > Conector de los Lian Li > Cambiar** |
+| Al apagar el Lian Li 1 se apagan otros ventiladores | Comparten conector con un divisor y reciben la misma señal. Pasa los otros al `D_LED` libre y activa su interruptor en **Ajustes** |
+| Un módulo de RAM o los Lian Li se quedan con un color fijo | Corta la corriente de la fuente un minuto |
+| No aparecen las temperaturas | Repite `Instalar.bat` y comprueba que PawnIO está instalado |
+
+## Desinstalar
+
+1. En **Ajustes**, apaga *Abrir Prisma al iniciar Windows*. Si vuelves a L-Connect, activa también su arranque y pulsa **Devolver**.
+2. Clic derecho en el icono > **Salir**.
+3. Borra la carpeta y el acceso directo del escritorio. PawnIO se quita aparte, desde las aplicaciones de Windows.
 
 ## Seguridad
 
