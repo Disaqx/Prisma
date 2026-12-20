@@ -77,6 +77,7 @@ class MotorRGB:
         self.dib = Dibujante()
         self.proceso = None
         self.cliente = None
+        self._preparado = object()   # el motor cuyas luces ya están en modo directo
         self.equipos = []
         self.mensaje = "Iniciando luces..."
         self.listo = demo
@@ -130,7 +131,9 @@ class MotorRGB:
             if time.monotonic() > limite:
                 raise RuntimeError(f"no aparecieron la placa ni la RAM (vistos: {vistos or 'nada'})")
             time.sleep(self.PAUSA)
-        for d in cli.devices:
+        # Al volver a un motor ya preparado no se toca el modo: hacerlo provoca un destello
+        nuevo = self._preparado is not self.proceso
+        for d in cli.devices if nuevo else ():
             for z in d.zones:
                 if z.name.upper().startswith("D_LED") and len(z.leds) != LEDS_POR_CONECTOR:
                     try:
@@ -144,12 +147,14 @@ class MotorRGB:
             if tipo(d) not in ("DRAM", "MOTHERBOARD"):
                 continue  # ratón, teclado, etc. se quedan como estén
             modos = [m.name.lower() for m in d.modes]
-            self._modo_directo(d)
+            if nuevo:
+                self._modo_directo(d)
             self.equipos.append(d)
             log.info("luces: %s (%s) en %s zonas=%s modos=%s", d.name, tipo(d),
                      getattr(getattr(d, "metadata", None), "location", "?"),
                      [(z.name, len(z.leds)) for z in d.zones], modos)
         self.cliente = cli
+        self._preparado = self.proceso
         self.listo = True
         self.mensaje = ", ".join(d.name for d in self.equipos)
         self._revisar_ram()
@@ -180,7 +185,17 @@ class MotorRGB:
                 d.set_mode(m)
                 return
 
-    def _soltar(self):
+    @staticmethod
+    def _repetir_modo(d):
+        """Repite el modo sin esperar respuesta. set_mode() la espera y, si se pierde, la
+        librería da la conexión por muerta."""
+        from openrgb.utils import PacketType
+        datos = d.modes[d.active_mode].pack(d.comms._protocol_version)
+        d.comms.send_header(d.id, PacketType.RGBCONTROLLER_UPDATEMODE, len(datos))
+        d.comms.send_data(datos)
+
+    def _soltar(self, motor=True):
+        """motor=False: solo suelta la conexión. Reiniciar el motor hace destellar todo el PC."""
         self.listo = False
         self.equipos = []
         if self.cliente:
@@ -189,6 +204,8 @@ class MotorRGB:
             except Exception:
                 pass
             self.cliente = None
+        if not motor:
+            return
         if self.proceso and self.proceso.poll() is None:
             self.proceso.terminate()   # solo el OpenRGB que abrió Prisma
             try:
@@ -208,7 +225,7 @@ class MotorRGB:
     # ---- dibujo ---------------------------------------------------------
     def _bucle(self):
         from openrgb.utils import RGBColor
-        ultimo, ram_t, repaso = {}, 0.0, 0.0
+        ultimo, ram_t, repaso, corte = {}, 0.0, time.monotonic() + 3, -1e9
         while not self.parar.is_set():
             if self.pausado:
                 if self.cliente or self.proceso:
@@ -238,7 +255,7 @@ class MotorRGB:
                     repaso = ini + 60
                     for i, d in enumerate(self.equipos):
                         if tipo(d) == "DRAM":
-                            self._modo_directo(d)
+                            self._repetir_modo(d)
                             ultimo.pop(i, None)
                 for i, d in enumerate(self.equipos):
                     if tipo(d) == "DRAM":
@@ -263,8 +280,10 @@ class MotorRGB:
             except Exception as e:
                 log.exception("se cortó la conexión con las luces")
                 self.mensaje = f"Reconectando luces: {e}"
-                self._soltar()
-                self.parar.wait(3)
+                # Primero solo se reconecta; si vuelve a fallar enseguida, se reinicia el motor
+                seguidos, corte = time.monotonic() - corte < 60, time.monotonic()
+                self._soltar(motor=seguidos)
+                self.parar.wait(3 if seguidos else 0.2)
                 continue
             self.parar.wait(max(0.002, 1.0 / FPS - (time.monotonic() - ini)))
         self._soltar()

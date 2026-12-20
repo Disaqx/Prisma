@@ -182,6 +182,47 @@ class Conexion(unittest.TestCase):
         self.assertEqual((enviados["PLACA"][0].red, enviados["PLACA"][0].green), (255, 0))
 
 
+class Cortes(unittest.TestCase):
+    def test_un_corte_reconecta_sin_reiniciar_el_motor(self):
+        import time
+        from types import SimpleNamespace as N
+        from unittest import mock
+        import logging
+        import openrgb
+        from openrgb.utils import DeviceType as T
+        from motor_rgb import MotorRGB
+        modos, envios, conexiones = [], [], []
+
+        def colores(c, fast):
+            envios.append(1)
+            if len(envios) == 3:
+                raise OSError("corte de mentira")
+
+        def equipo(t, zona, n):
+            z = N(name=zona, leds=[0] * n)
+            return N(name=zona, type=t, zones=[z], leds=z.leds, modes=[N(name="Direct")],
+                     set_mode=modos.append, set_colors=colores)
+
+        def cliente(*a):
+            conexiones.append(1)
+            return N(devices=[equipo(T.DRAM, "DRAM", 8), equipo(T.MOTHERBOARD, "D_LED2", 80)],
+                     disconnect=lambda: None, update=lambda: None)
+        motor = mock.Mock(poll=lambda: None)
+        m = MotorRGB(lambda: {**INICIAL, "efecto": "arcoiris"}, lambda: 50)
+        m.PAUSA, m._arrancar_servidor, m._ram, m.proceso = 0, lambda: None, 1, motor
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        with mock.patch.object(openrgb, "OpenRGBClient", cliente):
+            m.iniciar()
+            time.sleep(2)
+            self.assertEqual(len(conexiones), 2)        # se cortó y volvió
+            motor.terminate.assert_not_called()         # sin reiniciar el motor
+            self.assertEqual(len(modos), 2)             # ni volver a tocar los modos
+            self.assertGreater(len(envios), 10)
+            m.parar.set()
+            time.sleep(0.3)
+
+
 class ApagarPorPartes(unittest.TestCase):
     def test_solo_se_apaga_lo_elegido(self):
         from motor_rgb import apagar
