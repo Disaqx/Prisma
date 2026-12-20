@@ -28,8 +28,11 @@ NOMBRE = "Prisma-demo" if DEMO else "Prisma-app"
 TAREA = "Prisma"
 
 INICIAL = {"efecto": "duo", "paletas": DE_FABRICA, "brillo": 100, "velocidad": 45,
-           "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
+           "apagadas": [], "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
 MODOS = ("auto", "silencio", "normal", "turbo", "maximo", "manual")
+
+# Lo que se puede apagar por separado. Los Lian Li, hasta tres: es lo que alcanza el conector.
+PARTES = {"ram": "RAM", "placa": "Placa", "tl1": "Lian Li 1", "tl2": "Lian Li 2", "tl3": "Lian Li 3"}
 
 log = logging.getLogger("prisma")
 
@@ -58,6 +61,8 @@ def validar(cambio):
                      and all(es_color(c) for c in p)}
         elif k in ("brillo", "velocidad") and es_numero(v):
             ok[k] = int(min(100, max({"brillo": 5, "velocidad": 0}[k], v)))
+        elif k == "apagadas" and isinstance(v, list):
+            ok[k] = [p for p in PARTES if p in v]
         elif k == "modo_vent" and v in MODOS:
             ok[k] = v
         elif k == "curva" and isinstance(v, list) and len(v) == len(TEMPS_MANUAL) and all(map(es_numero, v)):
@@ -119,7 +124,7 @@ class Api:
         from equipo import CURVAS, MINIMO, TEMP_MAXIMA, TEMPS_MANUAL
         return {"efectos": [{"id": k, "nombre": n, "papeles": p, "combos": c} for k, (n, p, c) in CATALOGO.items()],
                 "curvas": CURVAS, "temps": TEMPS_MANUAL, "temp_maxima": TEMP_MAXIMA, "minimo": MINIMO,
-                "max_colores": MAX_COLORES}
+                "max_colores": MAX_COLORES, "partes": list(PARTES.items())}
 
     def estado(self):
         d = self._equipo.datos

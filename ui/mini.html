@@ -14,6 +14,7 @@ h1{font-size:16px}h2{margin:14px 0 7px;font-size:12px}
 .dato .barra{background:#12151b;margin-top:7px}
 .efectos{gap:6px}.efectos button{padding:5px 9px}
 .combos{grid-template-columns:1fr 1fr;gap:6px}.combos button{background:var(--panel2);padding:6px 8px}.combos i{width:30px;height:16px}
+.partes{flex-wrap:nowrap;gap:5px}.partes button{flex:auto;padding:5px 4px;gap:5px;font-size:11.5px}.partes i{width:6px;height:6px}
 .modos button{padding:6px}
 .deslizar{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}input[type=range]{margin-top:4px}
 </style></head><body>
@@ -23,6 +24,7 @@ h1{font-size:16px}h2{margin:14px 0 7px;font-size:12px}
 <div class="dato"><div class="fila"><span class="suave">CPU</span><span class="suave" id="cpuL"></span></div><div class="fila"><b id="cpuT">--</b><span id="cpuW"></span></div><div class="barra"><i id="cpuB"></i></div></div>
 <div class="dato"><div class="fila"><span class="suave">Gráfica</span><span class="suave" id="gpuL"></span></div><div class="fila"><b id="gpuT">--</b><span id="gpuW"></span></div><div class="barra"><i id="gpuB"></i></div></div>
 </div>
+<div id="zonaPartes"><h2>Qué se enciende</h2><div class="partes" id="partes"></div></div>
 <h2>Animación</h2><div class="efectos" id="efectos"></div>
 <div id="zonaCombos"><h2>Combinaciones</h2><div class="combos" id="combos"></div></div>
 <div class="deslizar"><label>Brillo <output id="brilloO"></output><input type="range" id="brillo" min="5" max="100"></label>

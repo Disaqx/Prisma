@@ -17,6 +17,7 @@ log = logging.getLogger("rgb")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PUERTO = 6743            # distinto al 6742 que usa L-Connect, para no chocar
 LEDS_POR_CONECTOR = 80   # con 20 solo encendía un Lian Li; con 80, los tres
+LEDS_LIANLI = 26         # cada ventilador TL; en el cable van uno detrás de otro
 FPS = 30
 FPS_RAM = 10             # la RAM va por SMBus, que es lento
 
@@ -48,6 +49,20 @@ def sin_repetir(equipos):
         vistos.add(sitio)
         unicos.append(d)
     return unicos
+
+
+def apagar(c, aparato, zona, apagadas):
+    """Pone a negro lo que el usuario ha apagado. Cambia c y lo devuelve."""
+    if aparato == "DRAM":
+        if "ram" in apagadas:
+            c[:] = 0
+    elif zona.upper().startswith("D_LED"):
+        for i in range(0, len(c), LEDS_LIANLI):
+            if f"tl{i // LEDS_LIANLI + 1}" in apagadas:
+                c[i:i + LEDS_LIANLI] = 0
+    elif "placa" in apagadas:
+        c[:] = 0
+    return c
 
 
 class MotorRGB:
@@ -213,6 +228,7 @@ class MotorRGB:
                 continue
             ini = time.monotonic()
             t, est = ini - self.t0, self.estado()
+            fuera = est.get("apagadas", ())
             toca_ram = ini - ram_t >= 1.0 / FPS_RAM
             try:
                 if ini >= repaso:
@@ -227,9 +243,9 @@ class MotorRGB:
                     if tipo(d) == "DRAM":
                         if not toca_ram:
                             continue
-                        partes = [self.dib.cuadro(len(d.leds), t, est, self.leer_temp(), i)]
+                        partes = [apagar(self.dib.cuadro(len(d.leds), t, est, self.leer_temp(), i), "DRAM", "", fuera)]
                     else:
-                        partes = [self.dib.cuadro(len(z.leds), t, est, self.leer_temp(), (i, j))
+                        partes = [apagar(self.dib.cuadro(len(z.leds), t, est, self.leer_temp(), (i, j)), tipo(d), z.name, fuera)
                                   for j, z in enumerate(d.zones) if len(z.leds)]
                     if not partes:
                         continue

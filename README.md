@@ -22,6 +22,7 @@ Prisma lo lleva todo: las luces salen por la placa y los Lian Li las siguen por 
 ## Qué hace
 
 - **Luces:** 10 animaciones (degradado, cometa, arcoíris, fuego, psycho...), cada una con sus propias combinaciones, y hasta 6 colores a tu gusto.
+- **Apagar por partes:** la RAM, la placa o cada Lian Li por separado.
 - **Temperatura, consumo y uso** de CPU y gráfica.
 - **Ventiladores:** automático, silencio, normal, turbo, máximo, o **tu propia curva** arrastrando los puntos de un gráfico.
 - La ventana se cierra sola cuando no la usas; de fondo solo queda el motor.

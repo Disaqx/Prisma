@@ -17,6 +17,11 @@ h2{font-size:13px;font-weight:600;color:var(--suave);margin:16px 0 8px}
 .combos button{display:flex;align-items:center;gap:9px;background:var(--panel);border-radius:9px;padding:8px 10px;text-align:left;white-space:nowrap;box-shadow:inset 0 0 0 1px transparent}
 .combos button.si{box-shadow:inset 0 0 0 2px #fff}
 .combos i{flex:none;width:38px;height:20px;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff2e}
+.partes{display:flex;flex-wrap:wrap;gap:8px}
+.partes button{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--panel2);border-radius:9px;padding:8px 13px;white-space:nowrap}
+.partes button:hover{background:#2a303c}
+.partes i{flex:none;width:8px;height:8px;border-radius:50%;background:#3ddc97;box-shadow:0 0 6px #3ddc97}
+.partes .no{color:var(--suave);background:none;box-shadow:inset 0 0 0 1px var(--linea)}.partes .no i{background:none;box-shadow:inset 0 0 0 1.5px var(--suave)}
 label{display:block;color:var(--suave);font-size:13px}
 label output{float:right;color:var(--texto);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:#fff;margin-top:8px}

@@ -12,7 +12,7 @@ aside{padding:24px 20px;border-right:1px solid var(--linea);overflow:auto;displa
 nav{display:flex;gap:4px;border-bottom:1px solid var(--linea);margin-bottom:14px}
 nav button{padding:8px 14px 10px;color:var(--suave);border-bottom:2px solid transparent;margin-bottom:-1px}
 nav .si{color:var(--texto);border-color:#fff;font-weight:600}
-#lienzo{width:100%;height:136px;display:block}
+#lienzo{width:100%;height:100px;display:block}
 .huecos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .huecos button{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:9px;background:var(--panel);color:var(--suave)}
 .huecos .si{background:var(--panel2);color:var(--texto);box-shadow:inset 0 0 0 1px #ffffff55}
@@ -48,6 +48,7 @@ nav .si{color:var(--texto);border-color:#fff;font-weight:600}
   <nav id="pestanas"><button data-p="luces">Luces</button><button data-p="aire">Ventiladores</button><button data-p="ajustes">Ajustes</button></nav>
   <div id="luces">
     <canvas id="lienzo" aria-label="Vista previa del efecto"></canvas>
+    <div id="zonaPartes"><h2>Qué se enciende</h2><div class="partes" id="partes"></div></div>
     <h2>Animación</h2><div class="efectos" id="efectos"></div>
     <div id="zonaCombos"><h2>Combinaciones</h2><div class="combos" id="combos"></div>
       <h2>Tus colores</h2><div class="huecos" id="huecos"></div><div class="paleta" id="paleta"></div></div>
@@ -158,7 +159,8 @@ function dibujar(c){
   cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);
   const R=H*.36,paso=R*2.55,x0=W/2-paso;
   for(let f=0;f<3;f++){const x=x0+f*paso,y=H/2;
-    for(let i=0;i<26;i++){const a=i/26*6.2832-1.5708;cx.beginPath();cx.arc(x,y,R,a-.11,a+.125);cx.lineWidth=R*.15;cx.strokeStyle=c[i];cx.shadowColor=c[i];cx.shadowBlur=20;cx.stroke()}
+    const no=A.apagadas.includes("tl"+(f+1));
+    for(let i=0;i<26;i++){const color=no?"#1b1f27":c[i],a=i/26*6.2832-1.5708;cx.beginPath();cx.arc(x,y,R,a-.11,a+.125);cx.lineWidth=R*.15;cx.strokeStyle=color;cx.shadowColor=color;cx.shadowBlur=no?0:20;cx.stroke()}
     cx.shadowBlur=0;cx.fillStyle="#1b1f27";const g=performance.now()/700;
     for(let p=0;p<7;p++){const a=g+p*.8976;cx.beginPath();cx.moveTo(x+Math.cos(a)*R*.2,y+Math.sin(a)*R*.2);cx.quadraticCurveTo(x+Math.cos(a+.25)*R*.6,y+Math.sin(a+.25)*R*.6,x+Math.cos(a+.2)*R*.84,y+Math.sin(a+.2)*R*.84);cx.arc(x,y,R*.84,a+.2,a+.78);cx.quadraticCurveTo(x+Math.cos(a+.7)*R*.5,y+Math.sin(a+.7)*R*.5,x+Math.cos(a+.6)*R*.2,y+Math.sin(a+.6)*R*.2);cx.fill()}
     cx.beginPath();cx.arc(x,y,R*.24,0,6.2832);cx.fillStyle="#262b35";cx.fill()}

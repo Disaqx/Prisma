@@ -182,6 +182,22 @@ class Conexion(unittest.TestCase):
         self.assertEqual((enviados["PLACA"][0].red, enviados["PLACA"][0].green), (255, 0))
 
 
+class ApagarPorPartes(unittest.TestCase):
+    def test_solo_se_apaga_lo_elegido(self):
+        from motor_rgb import apagar
+        lleno = lambda n: np.full((n, 3), 200)
+        self.assertEqual(apagar(lleno(8), "DRAM", "", ["ram"]).sum(), 0)
+        self.assertEqual(apagar(lleno(8), "DRAM", "", ["placa", "tl1"]).min(), 200)
+        c = apagar(lleno(80), "MOTHERBOARD", "D_LED1", ["tl2", "ram", "placa"])
+        self.assertEqual((c[:26].min(), c[26:52].max(), c[52:].min()), (200, 0, 200))
+        self.assertEqual(apagar(lleno(1), "MOTHERBOARD", "LED_C1", ["placa"]).sum(), 0)
+        self.assertEqual(apagar(lleno(1), "MOTHERBOARD", "LED_C1", ["tl1"]).min(), 200)
+
+    def test_validar(self):
+        self.assertEqual(validar({"apagadas": ["tl2", "x", 3, "ram", "ram"]}), {"apagadas": ["ram", "tl2"]})
+        self.assertEqual(validar({"apagadas": "ram"}), {})
+
+
 class ModulosDeRam(unittest.TestCase):
     def motor(self, sitios):
         from types import SimpleNamespace as N

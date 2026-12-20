@@ -15,17 +15,21 @@ function cambiar(c){
   const paletas=c.paletas?{...A.paletas,...c.paletas}:A.paletas;
   A={...A,...c,paletas};tocado=Date.now();pintar();api().cambiar(c);
 }
+const alternar=id=>cambiar({apagadas:A.apagadas.includes(id)?A.apagadas.filter(x=>x!==id):[...A.apagadas,id]});
 const ponerPaleta=p=>cambiar({paletas:{[A.efecto]:p}});
 
 function montarComun(){
   C.efectos.forEach(e=>{const b=boton(e.nombre,()=>cambiar({efecto:e.id}));b.dataset.k=e.id;$("efectos").append(b)});
   MODOS.forEach(([k,n])=>{const b=boton(n,()=>cambiar({modo_vent:k}));b.dataset.k=k;$("modos").append(b)});
+  C.partes.forEach(([k,n])=>{const b=boton("",()=>alternar(k));b.dataset.k=k;b.setAttribute("role","switch");b.append(document.createElement("i"),n);$("partes").append(b)});
   ["brillo","velocidad"].forEach(k=>$(k).oninput=e=>cambiar({[k]:+e.target.value}));
 }
 let combosDe=null;
 function pintarComun(){
   const marcar=(id,v)=>$(id).querySelectorAll("button").forEach(b=>b.classList.toggle("si",b.dataset.k===v));
   marcar("efectos",A.efecto);marcar("modos",A.modo_vent);
+  $("partes").querySelectorAll("button").forEach(b=>{const si=!A.apagadas.includes(b.dataset.k);b.classList.toggle("no",!si);b.setAttribute("aria-checked",si)});
+  $("zonaPartes").hidden=A.efecto==="apagado";
   // Cada animación trae sus propias combinaciones
   if(combosDe!==A.efecto){combosDe=A.efecto;$("combos").replaceChildren(...efecto().combos.map(([n,p])=>{
     const b=boton("",()=>ponerPaleta([...p])),i=document.createElement("i");i.style.background=franjas(p);b.append(i,n);b.dataset.p=p.join();return b}))}
