@@ -1,0 +1,30 @@
+:root{color-scheme:dark;--fondo:#0e1014;--panel:#171a21;--panel2:#1f232c;--linea:#2a2f3a;--texto:#eef1f6;--suave:#97a0b0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--texto);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",sans-serif;height:100vh;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #7db4ff;outline-offset:2px}
+h1{font-size:20px;font-weight:650;margin:0}
+h2{font-size:13px;font-weight:600;color:var(--suave);margin:16px 0 8px}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.suave{color:var(--suave);font-size:12px}
+.modos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.modos button,.efectos button{background:var(--panel2);border-radius:9px;padding:8px 6px;transition:background .15s}
+.efectos{display:flex;flex-wrap:wrap;gap:8px}.efectos button{padding:9px 16px}
+.modos button:hover,.efectos button:hover,.combos button:hover{background:#2a303c}
+.modos .si,.efectos .si,.modos .si:hover,.efectos .si:hover{background:#fff;color:#0e1014;font-weight:600}
+.combos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.combos button{display:flex;align-items:center;gap:9px;background:var(--panel);border-radius:9px;padding:8px 10px;text-align:left;white-space:nowrap;box-shadow:inset 0 0 0 1px transparent}
+.combos button.si{box-shadow:inset 0 0 0 2px #fff}
+.combos i{flex:none;width:38px;height:20px;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff2e}
+label{display:block;color:var(--suave);font-size:13px}
+label output{float:right;color:var(--texto);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#fff;margin-top:8px}
+.aviso{background:#33270f;color:#ffdc9a;border-radius:12px;padding:12px 14px;font-size:13px}
+.aviso+.aviso{margin-top:8px}
+.aviso button{background:#ffffff1c;border-radius:8px;padding:6px 10px;margin-top:8px;font-weight:600}
+.barra{height:4px;border-radius:2px;background:var(--panel2);margin-top:12px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:#5aa9ff;transition:width .6s,background .6s}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#2f3542;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}

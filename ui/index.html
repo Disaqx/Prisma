@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Prisma</title><link rel="stylesheet" href="comun.css">
+<style>
+main{display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{padding:24px 20px;border-right:1px solid var(--linea);overflow:auto;display:flex;flex-direction:column;gap:14px}
+.der{padding:12px 28px 14px;overflow:auto}
+.tarjeta{background:var(--panel);border-radius:14px;padding:16px}
+.nombre{color:var(--suave);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.grande{font-size:38px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.dato{text-align:right;font-variant-numeric:tabular-nums}.dato b{font-weight:600}.dato small{color:var(--suave);display:block;font-size:12px}
+.vent{display:flex;justify-content:space-between;padding:5px 0;font-variant-numeric:tabular-nums}.vent span:last-child{color:var(--suave)}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--linea);margin-bottom:14px}
+nav button{padding:8px 14px 10px;color:var(--suave);border-bottom:2px solid transparent;margin-bottom:-1px}
+nav .si{color:var(--texto);border-color:#fff;font-weight:600}
+#lienzo{width:100%;height:136px;display:block}
+.huecos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.huecos button{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:9px;background:var(--panel);color:var(--suave)}
+.huecos .si{background:var(--panel2);color:var(--texto);box-shadow:inset 0 0 0 1px #ffffff55}
+.huecos i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff40}
+.huecos .accion{padding:6px 12px}
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}
+.color{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--suave);padding:4px 0;border-radius:10px}
+.color i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff2e;transition:transform .15s}
+.color:hover i{transform:scale(1.1)}.color.si{color:var(--texto)}.color.si i{box-shadow:0 0 0 3px var(--fondo),0 0 0 5px #fff}
+.deslizar{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:12px}
+#grafico{width:100%;display:block;touch-action:none}
+#grafico text{fill:var(--suave);font-size:12px}
+#grafico .punto{cursor:ns-resize}
+.accion{background:var(--panel2);border-radius:9px;padding:9px 14px}.accion:hover{background:#2a303c}
+.ajuste{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:14px;padding:16px 18px;margin-bottom:10px}
+.ajuste p{margin:3px 0 0;color:var(--suave);font-size:13px;max-width:60ch}
+.interruptor{flex:none;width:46px;height:26px;border-radius:13px;background:#3a4150;position:relative;transition:background .15s}
+.interruptor::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.interruptor.si{background:#3d8bff}.interruptor.si::after{transform:translateX(20px)}
+</style></head><body>
+<main>
+<aside>
+  <div class="fila"><h1>Prisma</h1><span class="nombre" id="total"></span></div>
+  <div id="avisos"></div>
+  <div class="tarjeta"><div class="fila"><div><div class="nombre" id="cpuN">CPU</div><div class="grande" id="cpuT">--</div></div>
+    <div class="dato"><b id="cpuW">--</b><small>consumo</small><b id="cpuL">--</b><small>uso</small></div></div><div class="barra"><i id="cpuB"></i></div></div>
+  <div class="tarjeta"><div class="fila"><div><div class="nombre" id="gpuN">Gráfica</div><div class="grande" id="gpuT">--</div></div>
+    <div class="dato"><b id="gpuW">--</b><small>consumo</small><b id="gpuL">--</b><small>uso</small></div></div><div class="barra"><i id="gpuB"></i></div></div>
+  <div class="tarjeta"><div class="fila"><span>Memoria RAM</span><b id="ram">--</b></div><div class="barra"><i id="ramB"></i></div></div>
+  <div class="tarjeta"><div class="fila" style="margin-bottom:6px"><span>Ventiladores</span><b id="obj"></b></div><div id="vents"></div></div>
+</aside>
+<section class="der">
+  <nav id="pestanas"><button data-p="luces">Luces</button><button data-p="aire">Ventiladores</button><button data-p="ajustes">Ajustes</button></nav>
+  <div id="luces">
+    <canvas id="lienzo" aria-label="Vista previa del efecto"></canvas>
+    <h2>Animación</h2><div class="efectos" id="efectos"></div>
+    <div id="zonaCombos"><h2>Combinaciones</h2><div class="combos" id="combos"></div>
+      <h2>Tus colores</h2><div class="huecos" id="huecos"></div><div class="paleta" id="paleta"></div></div>
+    <div class="deslizar"><label>Brillo <output id="brilloO"></output><input type="range" id="brillo" min="5" max="100"></label>
+      <label id="zonaVel">Velocidad de la animación <output id="velocidadO"></output><input type="range" id="velocidad" min="0" max="100"></label></div>
+    <p class="suave" id="estadoLuces"></p>
+  </div>
+  <div id="aire" hidden>
+    <div class="modos" id="modos" style="grid-template-columns:repeat(6,1fr)"></div>
+    <p id="explica" class="suave" style="font-size:13px;min-height:38px;margin:12px 0"></p>
+    <svg id="grafico" viewBox="0 0 740 380" aria-label="Velocidad según la temperatura"></svg>
+    <div class="fila" style="margin-top:16px;justify-content:flex-start"><button class="accion" id="probar">Probar ventiladores</button><span class="suave" id="resultado" style="font-size:13px"></span></div>
+  </div>
+  <div id="ajustes" hidden>
+    <div class="ajuste"><div>Abrir Prisma al iniciar Windows<p>Arranca escondido junto al reloj y pone tus luces y ventiladores como los dejaste.</p></div><button class="interruptor" id="conWindows" role="switch" aria-label="Abrir Prisma al iniciar Windows"></button></div>
+    <div class="ajuste" id="filaOtros"><div>Dejar que L-Connect y GIGABYTE Control Center arranquen con Windows<p>Si arrancan, pelean con Prisma por las luces. Apagado es lo normal si usas Prisma.</p></div><button class="interruptor" id="conOtros" role="switch" aria-label="Arranque de L-Connect y GIGABYTE Control Center"></button></div>
+    <div class="ajuste" id="filaDevolver"><div>Devolver los Lian Li a L-Connect<p>Abre de nuevo sus servicios para que lleve él la velocidad.</p></div><button class="accion" id="devolver">Devolver</button></div>
+  </div>
+</section>
+</main>
+<script src="comun.js"></script>
+<script>
+const COLORES=[["Blanco","#ffffff"],["Cálido","#ffc98a"],["Rojo","#ff0000"],["Carmesí","#d1002c"],["Coral","#ff4530"],["Naranja","#ff5a00"],["Ámbar","#ff9a00"],["Amarillo","#ffe000"],["Mostaza","#a87400"],["Oliva","#5f6b00"],["Lima","#8cff00"],["Verde","#00ff00"],["Esmeralda","#00c853"],["Menta","#4dffb0"],["Turquesa","#00ffc8"],["Cian","#00e5ff"],["Hielo","#8fdcff"],["Azul","#0000ff"],["Eléctrico","#0050ff"],["Petróleo","#005a6e"],["Índigo","#3a00ff"],["Morado","#8000ff"],["Lavanda","#b48cff"],["Magenta","#ff00d4"],["Rosa","#ff2f86"],["Vino","#6e0028"],["Cobre","#b5431a"],["Negro","#000000"]];
+let hueco=0,pagina="luces";
+function montar(){
+  COLORES.forEach(([n,h])=>{const b=boton("",()=>{const p=[...paleta()];p[hueco]=h;ponerPaleta(p)});b.className="color";b.dataset.h=h;
+    const i=document.createElement("i");i.style.background=h;b.append(i,n);$("paleta").append(b)});
+  $("pestanas").querySelectorAll("button").forEach(b=>b.onclick=()=>{pagina=b.dataset.p;pintar()});
+  $("probar").onclick=()=>api().probar_ventiladores();
+  const conmutar=(id,clave,f)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;await f(!D.arranque[clave]);await leer();b.disabled=false};
+  conmutar("conWindows","prisma",v=>api().arranque(v));conmutar("conOtros","otros",v=>api().arranque_otros(v));
+  $("devolver").onclick=async()=>{$("devolver").disabled=true;await api().devolver_lianli();$("devolver").disabled=false};
+  montarGrafico();animar();
+}
+function pintar(){
+  pintarComun();
+  $("pestanas").querySelectorAll("button").forEach(b=>{b.classList.toggle("si",b.dataset.p===pagina);$(b.dataset.p).hidden=b.dataset.p!==pagina});
+  const p=paleta(),papeles=efecto().papeles;hueco=Math.min(hueco,Math.max(0,p.length-1));
+  $("huecos").replaceChildren(...p.map((h,i)=>{const b=boton("",()=>{hueco=i;pintar()}),c=document.createElement("i");c.style.background=h;
+    b.append(c,papeles.length>1&&i<papeles.length?papeles[i]:`Color ${i+1}`);b.classList.toggle("si",i===hueco);return b}));
+  if(p.length&&p.length<C.max_colores){const b=boton("+ Añadir",()=>{hueco=p.length;ponerPaleta([...p,"#ffffff"])});b.className="accion";$("huecos").append(b)}
+  if(p.length>1){const b=boton("Quitar",()=>{const q=p.filter((_,i)=>i!==hueco);ponerPaleta(q)});b.className="accion";$("huecos").append(b)}
+  document.querySelectorAll(".color").forEach(b=>b.classList.toggle("si",b.dataset.h===p[hueco]));
+  pintarGrafico();
+}
+function leido(){
+  for(const k of["cpu","gpu"])$(k+"N").textContent=D[k]?.nombre||{cpu:"CPU",gpu:"Gráfica"}[k];
+  const w=(D.cpu?.watts||0)+(D.gpu?.watts||0);$("total").textContent=w?`CPU + gráfica: ${Math.round(w)} W`:"";
+  $("ram").textContent=D.ram?.usada!=null?`${D.ram.usada.toFixed(1)} GB`:"--";$("ramB").style.width=(D.ram?.carga||0)+"%";
+  $("vents").replaceChildren(...(D.ventiladores||[]).map(v=>{const f=document.createElement("div");f.className="vent";const a=document.createElement("span"),b=document.createElement("span");
+    a.textContent=v.nombre;b.textContent=(v.rpm==null?"":v.rpm+" RPM, ")+v.quien;f.append(a,b);return f}));
+  $("estadoLuces").textContent=D.demo?"Modo demostración: no se envía nada al PC.":D.luces.listo?"Luces conectadas: "+D.luces.mensaje:D.luces.mensaje;
+  const r=D.prueba,bien=r?.obedece?Object.entries(r.obedece):[];
+  $("probar").disabled=!!r?.texto?.startsWith("Probando");
+  const si=bien.filter(x=>x[1]).map(x=>x[0]),no=bien.filter(x=>!x[1]).map(x=>x[0]);
+  $("resultado").textContent=r?.texto||(bien.length?`Obedecen: ${si.join(", ")||"ninguno"}. No cambian: ${no.join(", ")||"ninguno"}.`:"Los sube y los baja durante medio minuto para ver cuáles hacen caso.");
+  $("conWindows").classList.toggle("si",!!D.arranque.prisma);$("conOtros").classList.toggle("si",!!D.arranque.otros);
+  $("filaOtros").hidden=D.arranque.otros==null;$("filaDevolver").hidden=D.arranque.otros==null||D.lconnect;
+  pintarGrafico();
+}
+// ---- gráfico de la curva: la temperatura va a lo ancho y la velocidad a lo alto
+const NS="http://www.w3.org/2000/svg",X0=52,X1=724,Y0=338,Y1=16,T0=25,T1=92;
+const gx=t=>X0+(t-T0)/(T1-T0)*(X1-X0),gy=v=>Y0-v/100*(Y0-Y1);
+const svg=(n,a,txt)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(txt)e.textContent=txt;return e};
+let puntos=[],agarrado=-1;
+function montarGrafico(){
+  const g=$("grafico");
+  for(let v=0;v<=100;v+=25)g.append(svg("line",{x1:X0,x2:X1,y1:gy(v),y2:gy(v),stroke:"#232833"}),svg("text",{x:X0-8,y:gy(v)+4,"text-anchor":"end"},v+" %"));
+  for(const t of[30,40,50,60,70,80,90])g.append(svg("text",{x:gx(t),y:Y0+22,"text-anchor":"middle"},t+"°"));
+  g.append(svg("rect",{x:gx(C.temp_maxima),y:Y1,width:X1-gx(C.temp_maxima),height:Y0-Y1,fill:"#ff5a4d18"}),
+    svg("path",{id:"area",fill:"#5aa9ff1f"}),svg("path",{id:"linea",fill:"none",stroke:"#5aa9ff","stroke-width":3,"stroke-linejoin":"round"}),
+    svg("line",{id:"ahora",y1:Y1,y2:Y0,stroke:"#ffb703","stroke-width":1.5,"stroke-dasharray":"4 4"}),svg("text",{id:"ahoraT",y:Y1+12}));
+  puntos=C.temps.map((t,i)=>{const a=svg("g",{class:"punto",tabindex:0,role:"slider","aria-label":`Velocidad a ${t} grados`});
+    a.append(svg("circle",{r:20,fill:"transparent"}),svg("circle",{r:8,fill:"#fff"}),svg("text",{y:-16,"text-anchor":"middle",style:"fill:#eef1f6;font-weight:600"}));
+    a.onpointerdown=e=>{agarrado=i;g.setPointerCapture(e.pointerId)};
+    a.onkeydown=e=>{const d={ArrowUp:1,ArrowDown:-1}[e.key];if(d){e.preventDefault();mover(i,A.curva[i]+d)}};g.append(a);return a});
+  g.onpointermove=e=>{if(agarrado<0)return;const m=g.getScreenCTM().inverse(),y=new DOMPoint(e.clientX,e.clientY).matrixTransform(m).y;mover(agarrado,Math.round((Y0-y)/(Y0-Y1)*100))};
+  g.onpointerup=g.onpointercancel=()=>agarrado=-1;
+}
+function mover(i,v){
+  v=Math.max(C.minimo,Math.min(100,v));
+  // Arrastra a los vecinos: con más calor nunca puede ir más despacio
+  const c=A.curva.map((x,j)=>j===i?v:j<i?Math.min(x,v):Math.max(x,v));
+  cambiar({curva:c,modo_vent:"manual"});
+}
+const EXPLICA={auto:"La BIOS lleva los ventiladores de la placa y Prisma los Lian Li, subiéndolos con la temperatura según la curva Normal.",
+  silencio:"Lo más callado posible; sube solo si hace falta.",normal:"Equilibrio entre ruido y temperatura.",turbo:"Más aire desde el principio.",
+  maximo:"Todos al 100 %.",manual:"Tu curva. Arrastra los puntos arriba o abajo: se guarda sola."};
+function pintarGrafico(){
+  if(!puntos.length)return;
+  const m=A.modo_vent,manual=m==="manual";
+  let c=manual?[...C.temps.map((t,i)=>[t,A.curva[i]]),[C.temp_maxima,100]]:m==="maximo"?[[T0,100],[T1,100]]:C.curvas[m==="auto"?"normal":m];
+  c=[[T0,c[0][0]<=T0?valorEn(c,T0):c[0][1]],...c.filter(p=>p[0]>T0&&p[0]<T1),[T1,100]];
+  const d=c.map((p,i)=>(i?"L":"M")+gx(p[0])+" "+gy(p[1])).join("");
+  $("linea").setAttribute("d",d);$("area").setAttribute("d",d+`L${X1} ${Y0}L${X0} ${Y0}Z`);
+  puntos.forEach((a,i)=>{a.setAttribute("transform",`translate(${gx(C.temps[i])} ${gy(A.curva[i])})`);a.lastChild.textContent=A.curva[i]+" %";
+    a.style.opacity=manual?1:.28;a.setAttribute("aria-valuenow",A.curva[i])});
+  const t=Math.max(D.cpu?.temp||0,D.gpu?.temp||0),x=gx(Math.max(T0,Math.min(T1,t)));
+  $("ahora").setAttribute("x1",x);$("ahora").setAttribute("x2",x);$("ahoraT").setAttribute("x",x+6);$("ahoraT").textContent=t?`ahora ${Math.round(t)}°`:"";
+  $("explica").textContent=EXPLICA[m]+(manual||m==="maximo"?"":" Para hacer la tuya, arrastra un punto.")+` A partir de ${C.temp_maxima}° siempre van al 100 %.`;
+}
+function valorEn(c,t){for(let i=1;i<c.length;i++)if(t<=c[i][0]){const[a,b]=[c[i-1],c[i]];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return c.at(-1)[1]}
+// ---- vista previa
+const cv=$("lienzo"),cx=cv.getContext("2d");
+function dibujar(c){
+  const r=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight,w=Math.round(W*r),h=Math.round(H*r);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);
+  const R=H*.36,paso=R*2.55,x0=W/2-paso;
+  for(let f=0;f<3;f++){const x=x0+f*paso,y=H/2;
+    for(let i=0;i<26;i++){const a=i/26*6.2832-1.5708;cx.beginPath();cx.arc(x,y,R,a-.11,a+.125);cx.lineWidth=R*.15;cx.strokeStyle=c[i];cx.shadowColor=c[i];cx.shadowBlur=20;cx.stroke()}
+    cx.shadowBlur=0;cx.fillStyle="#1b1f27";const g=performance.now()/700;
+    for(let p=0;p<7;p++){const a=g+p*.8976;cx.beginPath();cx.moveTo(x+Math.cos(a)*R*.2,y+Math.sin(a)*R*.2);cx.quadraticCurveTo(x+Math.cos(a+.25)*R*.6,y+Math.sin(a+.25)*R*.6,x+Math.cos(a+.2)*R*.84,y+Math.sin(a+.2)*R*.84);cx.arc(x,y,R*.84,a+.2,a+.78);cx.quadraticCurveTo(x+Math.cos(a+.7)*R*.5,y+Math.sin(a+.7)*R*.5,x+Math.cos(a+.6)*R*.2,y+Math.sin(a+.6)*R*.2);cx.fill()}
+    cx.beginPath();cx.arc(x,y,R*.24,0,6.2832);cx.fillStyle="#262b35";cx.fill()}
+}
+async function animar(){if(!document.hidden&&pagina==="luces"){try{dibujar(await api().muestra())}catch{}}setTimeout(animar,50)}
+</script></body></html>

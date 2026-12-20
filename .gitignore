@@ -1,0 +1,13 @@
+# Programas de terceros: los baja instalar.ps1 de su sitio oficial
+/lhm/
+/motor/
+/openrgb/
+/openrgb-config/
+/motor-config/
+/.uv/
+/.venv/
+__pycache__/
+# Cosas de cada PC
+ajustes*.json*
+*.log
+*.log.1
