@@ -36,6 +36,8 @@ Prisma lo lleva todo: las luces salen por la placa y los Lian Li las siguen por 
 
 ¿Los Lian Li se quedaron clavados en un color tras actualizar su firmware? Apaga el PC, corta la corriente de la fuente un minuto y vuelve a encender. Reiniciar no basta.
 
+Lo mismo puede pasarle a un módulo de RAM si varios programas de luces le escriben a la vez: deja de responder y se queda con un color fijo. Prisma lo detecta y te avisa; se arregla igual, cortando la corriente.
+
 ## Instalar
 
 1. [Descarga el ZIP](../../archive/refs/heads/main.zip) y descomprímelo donde se vaya a quedar.

@@ -168,7 +168,7 @@ class Conexion(unittest.TestCase):
             return N(devices=[[], [ram], [ram, placa, raton]][min(len(vuelta), 3) - 1],
                      disconnect=lambda: None, update=lambda: None)
         m = MotorRGB(lambda: {**INICIAL, "efecto": "fijo", "paletas": {"fijo": ["#ff0000"]}}, lambda: 50)
-        m.PAUSA, m._arrancar_servidor = 0, lambda: None
+        m.PAUSA, m._arrancar_servidor, m._ram = 0, lambda: None, 1
         with mock.patch.object(openrgb, "OpenRGBClient", cliente):
             m._conectar()
             self.assertEqual([d.name for d in m.equipos], ["RAM", "PLACA"])
@@ -180,6 +180,40 @@ class Conexion(unittest.TestCase):
         self.assertEqual(len(enviados["PLACA"]), 161)   # 80 + 80 + 1
         self.assertNotIn("RATON", enviados)
         self.assertEqual((enviados["PLACA"][0].red, enviados["PLACA"][0].green), (255, 0))
+
+
+class ModulosDeRam(unittest.TestCase):
+    def motor(self, sitios):
+        from types import SimpleNamespace as N
+        from unittest import mock
+        import motor_rgb as m
+        eq = [N(name="ENE", type=N(name="DRAM"), metadata=N(location=s)) for s in sitios]
+        r = m.MotorRGB(lambda: INICIAL, lambda: 50)
+        r.PAUSA, r.equipos = 0, m.sin_repetir(eq)
+        with mock.patch.object(m, "modulos_ram", lambda: 2):
+            for _ in range(3):
+                r.equipos = m.sin_repetir(eq)
+                r._revisar_ram()
+        return r
+
+    def test_avisa_si_falta_uno_aunque_salga_repetido(self):
+        for sitios in (["0x70"], ["0x70", "0x70"]):
+            r = self.motor(sitios)
+            self.assertEqual(r._intentos_ram, 2)
+            self.assertIn("1 de 2", r.aviso)
+
+    def test_con_los_dos_no_dice_nada(self):
+        r = self.motor(["0x70", "0x71"])
+        self.assertEqual((r._intentos_ram, r.aviso), (0, None))
+
+
+class Ventanita(unittest.TestCase):
+    def test_junto_al_icono_y_dentro_de_la_pantalla(self):
+        from ventana import encajar
+        zona = (0, 0, 2560, 1380)
+        self.assertEqual(encajar((2300, 1390, 2330, 1430), zona, 465, 835), (2083, 535))     # en la barra
+        self.assertEqual(encajar((2500, 1300, 2540, 1340), zona, 465, 835), (2085, 455))     # en la flechita
+        self.assertEqual(encajar((2300, 700, 2340, 740), zona, 465, 835), (1825, 10))        # sin sitio encima
 
 
 class Grafica(unittest.TestCase):

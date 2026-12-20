@@ -4,6 +4,8 @@
 body{background:#12151b;padding:13px 16px;overflow:auto;font-size:13px}
 h1{font-size:16px}h2{margin:14px 0 7px;font-size:12px}
 #abrir{display:flex;align-items:center;gap:6px;background:var(--panel2);border-radius:8px;padding:5px 10px}
+#cabeza{cursor:move;margin:-13px -16px 0;padding:13px 16px 0}#cabeza span{gap:6px}
+#cerrar{padding:7px 9px;border-radius:8px;line-height:0;color:var(--suave)}#cerrar:hover{background:#2a303c;color:var(--texto)}
 #abrir:hover{background:#2a303c}
 #avisos:not(:empty){margin-top:10px}
 .datos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -15,7 +17,7 @@ h1{font-size:16px}h2{margin:14px 0 7px;font-size:12px}
 .modos button{padding:6px}
 .deslizar{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:12px}input[type=range]{margin-top:4px}
 </style></head><body>
-<div class="fila"><h1>Prisma</h1><button id="abrir"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 1h4v4M11 1 7 5M5 11H1V7M1 11l4-4"/></svg>Abrir en grande</button></div>
+<div class="fila pywebview-drag-region" id="cabeza"><h1>Prisma</h1><span class="fila"><button id="abrir"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 1h4v4M11 1 7 5M5 11H1V7M1 11l4-4"/></svg>Abrir en grande</button><button id="cerrar" aria-label="Cerrar"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5"><path d="m1.5 1.5 9 9m0-9-9 9"/></svg></button></span></div>
 <div id="avisos"></div>
 <div class="datos">
 <div class="dato"><div class="fila"><span class="suave">CPU</span><span class="suave" id="cpuL"></span></div><div class="fila"><b id="cpuT">--</b><span id="cpuW"></span></div><div class="barra"><i id="cpuB"></i></div></div>
@@ -28,7 +30,7 @@ h1{font-size:16px}h2{margin:14px 0 7px;font-size:12px}
 <div class="fila" style="margin-top:12px"><h2 style="margin:0 0 7px">Ventiladores</h2><span class="suave" id="obj"></span></div><div class="modos" id="modos"></div>
 <script src="comun.js"></script>
 <script>
-const montar=()=>{$("abrir").onclick=()=>api().abrir_grande();addEventListener("keydown",e=>e.key==="Escape"&&api().cerrar_mini())};
+const montar=()=>{$("abrir").onclick=()=>api().abrir_grande();$("cerrar").onclick=()=>api().cerrar_mini();addEventListener("keydown",e=>e.key==="Escape"&&api().cerrar_mini())};
 const pintar=pintarComun,leido=()=>{};
 viendo=true;
 </script></body></html>

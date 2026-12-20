@@ -41,10 +41,10 @@ function leerComun(){
     $(k+"L").textContent=num(x.carga," %");$(k+"B").style.width=(x.temp||0)+"%";$(k+"B").style.background=calor(x.temp)}
   $("obj").textContent=D.objetivo==null?"Automático":D.objetivo+" %";
   const otros=[(D.lconnect||D.openrgb)&&"L-Connect",D.gcc&&"GIGABYTE Control Center"].filter(Boolean).join(" y ");
-  const firma=[otros,D.aviso,D.error,D.luces.error,D.fallo].join();
+  const firma=[otros,D.aviso,D.error,D.luces.error,D.luces.aviso,D.fallo].join();
   if(firma!==avisoPrevio){avisoPrevio=firma;$("avisos").replaceChildren(...[
     otros&&avisoDe(`Prisma no manda todavía: las luces o los Lian Li los lleva ${otros}.`,"Cerrar y usar Prisma",()=>api().usar_prisma()),
-    D.fallo&&avisoDe("No se pudo: "+D.fallo),D.luces.error&&avisoDe(D.luces.error),D.aviso&&avisoDe(D.aviso),D.error&&avisoDe(D.error)].filter(Boolean))}
+    D.fallo&&avisoDe("No se pudo: "+D.fallo),D.luces.error&&avisoDe(D.luces.error),D.luces.aviso&&avisoDe(D.luces.aviso),D.aviso&&avisoDe(D.aviso),D.error&&avisoDe(D.error)].filter(Boolean))}
 }
 async function leer(){
   if(!viendo)return;

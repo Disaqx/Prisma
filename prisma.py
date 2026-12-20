@@ -129,7 +129,8 @@ class Api:
             else:
                 self._rgb.reanudar()
         return {**d, "ajustes": self._estado, "demo": DEMO, "arranque": self._arranque,
-                "luces": {"listo": self._rgb.listo, "mensaje": self._rgb.mensaje, "error": self._rgb.error},
+                "luces": {"listo": self._rgb.listo, "mensaje": self._rgb.mensaje, "error": self._rgb.error,
+                          "aviso": self._rgb.aviso},
                 "fallo": self._fallo}
 
     def muestra(self):
@@ -245,6 +246,21 @@ class Api:
             self._rgb._soltar()
 
 
+class IdIcono(ctypes.Structure):
+    _fields_ = [("tam", ctypes.c_uint32), ("ventana", ctypes.c_void_p), ("id", ctypes.c_uint32),
+                ("guid", ctypes.c_byte * 16)]
+
+
+def sitio_icono(bandeja):
+    """Rectángulo (izquierda, arriba, derecha, abajo) del icono, o de la flechita si está guardado."""
+    r = (ctypes.c_long * 4)()
+    i = IdIcono(ctypes.sizeof(IdIcono), getattr(bandeja, "_hwnd", None), 0)   # pystray usa el 0
+    if ctypes.windll.shell32.Shell_NotifyIconGetRect(ctypes.byref(i), ctypes.byref(r)) == 0:
+        return tuple(r)
+    log.info("Windows no dice dónde está el icono")
+    return None
+
+
 class Ventanas:
     """Abre ventana.py cuando hace falta y atiende lo que pide, por una tubería con clave."""
 
@@ -254,6 +270,7 @@ class Ventanas:
         self.tuberia = rf"\\.\pipe\prisma-{secrets.token_hex(8)}"
         self.ordenes = queue.Queue()
         self.proceso = None
+        self.bandeja = None
         self.cerrojo = threading.Lock()
         self.oyente = Listener(self.tuberia, "AF_PIPE", authkey=self.clave)
         threading.Thread(target=self._aceptar, daemon=True).start()
@@ -292,10 +309,7 @@ class Ventanas:
             c.close()
 
     def abrir(self, cual):
-        class Punto(ctypes.Structure):
-            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
-        p = Punto()
-        ctypes.windll.user32.GetCursorPos(ctypes.byref(p))
+        donde = sitio_icono(self.bandeja)
         with self.cerrojo:
             if not self.proceso or self.proceso.poll() is not None:
                 self.ordenes = queue.Queue()
@@ -304,11 +318,11 @@ class Ventanas:
                                                 env=entorno, cwd=AQUI)
             # Windows solo deja pasar delante a quien el usuario acaba de tocar: se lo cedemos
             ctypes.windll.user32.AllowSetForegroundWindow(-1)
-            self.ordenes.put((cual, p.x, p.y))
+            self.ordenes.put((cual, donde))
 
     def cerrar(self):
         if self.proceso and self.proceso.poll() is None:
-            self.ordenes.put(("salir", 0, 0))
+            self.ordenes.put(("salir", None))
             try:
                 self.proceso.wait(4)
             except subprocess.TimeoutExpired:
@@ -331,6 +345,8 @@ def main():
         args = " ".join([f'"{os.path.abspath(__file__)}"', *sys.argv[1:]])
         ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, args, AQUI, 1)
         return
+    # Coordenadas reales de la pantalla, no las reducidas por la escala de Windows
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.CreateEventW.restype = k32.CreateMutexW.restype = ctypes.c_void_p
     k32.WaitForSingleObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
@@ -367,6 +383,7 @@ def main():
         pystray.MenuItem("Abrir en grande", lambda *_: ventanas.abrir("grande")),
         pystray.MenuItem("Apagar luces", lambda *_: api.cambiar({"efecto": "apagado"})),
         pystray.MenuItem("Salir", lambda icon, _: icon.stop())))
+    ventanas.bandeja = bandeja
     try:
         bandeja.run(empezar)
     finally:

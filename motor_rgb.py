@@ -26,8 +26,33 @@ def tipo(d):
     return getattr(d.type, "name", str(d.type)).upper()
 
 
+def modulos_ram():
+    """Cuántos módulos de RAM hay, si son todos iguales (o todos tienen luz o ninguno); si no, 0."""
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "(Get-CimInstance Win32_PhysicalMemory).PartNumber"], capture_output=True,
+                           text=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=20).stdout.split("\n")
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    m = [x.strip() for x in r if x.strip()]
+    return len(m) if len(set(m)) == 1 else 0
+
+
+def sin_repetir(equipos):
+    """OpenRGB a veces enseña dos veces el mismo módulo: se distinguen por su dirección."""
+    vistos, unicos = set(), []
+    for d in equipos:
+        sitio = getattr(getattr(d, "metadata", None), "location", None)
+        if tipo(d) == "DRAM" and sitio and sitio in vistos:
+            continue
+        vistos.add(sitio)
+        unicos.append(d)
+    return unicos
+
+
 class MotorRGB:
     ESPERA, PAUSA = 40, 1.5
+    REINTENTOS_RAM = 2
 
     def __init__(self, estado, leer_temp, demo=False):
         self.estado = estado          # dict compartido; se reemplaza entero al cambiar
@@ -40,6 +65,9 @@ class MotorRGB:
         self.mensaje = "Iniciando luces..."
         self.listo = demo
         self.error = None
+        self.aviso = None
+        self._ram = None          # módulos que debería haber
+        self._intentos_ram = 0
         self.parar = threading.Event()
         self.pausado = False
         self.t0 = time.monotonic()
@@ -96,17 +124,37 @@ class MotorRGB:
         time.sleep(0.5)
         cli.update()
         self.equipos = []
-        for d in cli.devices:
+        for d in sin_repetir(cli.devices):
             if tipo(d) not in ("DRAM", "MOTHERBOARD"):
                 continue  # ratón, teclado, etc. se quedan como estén
             modos = [m.name.lower() for m in d.modes]
             self._modo_directo(d)
             self.equipos.append(d)
-            log.info("luces: %s (%s) zonas=%s modos=%s", d.name, tipo(d),
+            log.info("luces: %s (%s) en %s zonas=%s modos=%s", d.name, tipo(d),
+                     getattr(getattr(d, "metadata", None), "location", "?"),
                      [(z.name, len(z.leds)) for z in d.zones], modos)
         self.cliente = cli
         self.listo = True
         self.mensaje = ", ".join(d.name for d in self.equipos)
+        self._revisar_ram()
+
+    def _revisar_ram(self):
+        """Si falta un módulo, vuelve a buscar un par de veces y, si sigue sin salir, lo dice."""
+        if self._ram is None:
+            self._ram = modulos_ram()
+        hay = sum(tipo(d) == "DRAM" for d in self.equipos)
+        self.aviso = None
+        if not 0 < hay < self._ram:
+            return
+        log.warning("RAM: %s de %s módulos responden (intento %s)", hay, self._ram, self._intentos_ram)
+        if self._intentos_ram < self.REINTENTOS_RAM:
+            self._intentos_ram += 1
+            self._soltar()
+            self.mensaje = "Buscando el módulo de RAM que falta..."
+            self.parar.wait(self.PAUSA)
+        else:
+            self.aviso = (f"Solo responden {hay} de {self._ram} módulos de RAM; el otro se queda con su color. "
+                          "Apaga el PC, corta la corriente de la fuente un minuto y enciéndelo. Reiniciar no basta.")
 
     @staticmethod
     def _modo_directo(d):

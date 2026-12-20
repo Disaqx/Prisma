@@ -15,7 +15,7 @@ import webview
 AQUI = os.path.dirname(os.path.abspath(__file__))
 OCIO = 120
 ANCHO, ALTO = 372, 668
-u32 = ctypes.windll.user32
+u32 = ctypes.WinDLL("user32")      # copia propia: windll.user32 la comparte pywebview
 u32.MonitorFromPoint.restype = ctypes.c_void_p
 u32.MonitorFromPoint.argtypes = [w.POINT, ctypes.c_uint32]
 u32.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
@@ -70,18 +70,26 @@ class Monitor(ctypes.Structure):
     _fields_ = [("tam", ctypes.c_uint32), ("todo", Rect), ("util", Rect), ("marcas", ctypes.c_uint32)]
 
 
-def sitio(x, y, ancho, alto):
-    """Esquina para la ventanita: junto al icono pulsado, sin salirse ni tapar la barra."""
+def sitio(icono, ancho, alto):
+    """Esquina de la ventanita: encima del icono, o a su izquierda si encima no cabe."""
+    barra = Rect()
+    h = u32.FindWindowW("Shell_TrayWnd", None)
+    u32.GetWindowRect(w.HWND(h), ctypes.byref(barra))
+    l, t, r, b = icono or (barra.r - 60, barra.t, barra.r - 10, barra.b)
     m = Monitor()
     m.tam = ctypes.sizeof(m)
-    u32.GetMonitorInfoW(u32.MonitorFromPoint(w.POINT(x, y), 2), ctypes.byref(m))
-    abajo, barra = m.util.b, Rect()
-    h = u32.FindWindowW("Shell_TrayWnd", None)
-    if m.util.b == m.todo.b and h and u32.GetWindowRect(w.HWND(h), ctypes.byref(barra)):
-        if barra.r - barra.l > barra.b - barra.t:          # barra que se esconde sola
-            abajo -= barra.b - barra.t
-    return (max(m.util.l + 12, min(x - ancho // 2, m.util.r - ancho - 12)),
-            max(m.util.t + 12, abajo - alto - 12))
+    u32.GetMonitorInfoW(u32.MonitorFromPoint(w.POINT((l + r) // 2, (t + b) // 2), 2), ctypes.byref(m))
+    return encajar((l, t, r, b), (m.util.l, m.util.t, m.util.r, m.util.b), ancho, alto)
+
+
+def encajar(icono, zona, ancho, alto, aire=10):
+    l, t, r, _ = icono
+    x = max(zona[0] + aire, min((l + r) // 2 - ancho // 2, zona[2] - ancho - aire))
+    y = min(t, zona[3]) - aire - alto
+    if y < zona[1] + aire:
+        y = zona[1] + aire
+        x = max(zona[0] + aire, l - ancho - aire)
+    return x, y
 
 
 class Ventanas:
@@ -89,6 +97,7 @@ class Ventanas:
         self.p = puente
         puente._v = self
         self.visible = False
+        self.puesta = None
         self.oculta_en = self.ultimo_uso = time.monotonic()
         self.cargada = threading.Event()
         self.mini = webview.create_window(
@@ -102,10 +111,10 @@ class Ventanas:
         estilo = u32.GetWindowLongW(w.HWND(self.h), -20)
         u32.SetWindowLongW(w.HWND(self.h), -20, (estilo | 0x80) & ~0x40000)      # sin botón en la barra
         ctypes.windll.dwmapi.DwmSetWindowAttribute(w.HWND(self.h), 33, ctypes.byref(ctypes.c_int(2)), 4)
-        self.mini.native.Deactivate += lambda *_: self.ocultar()                  # clic fuera: se cierra
+        self.mini.native.Deactivate += lambda *_: self._clic_fuera()
         self.cargada.set()
 
-    def mostrar(self, x, y):
+    def mostrar(self, icono):
         if not self.cargada.wait(15):
             return
         # Al pulsar el icono con ella abierta, el clic ya la ha cerrado: no reabrirla
@@ -113,12 +122,24 @@ class Ventanas:
             self.ocultar()
             return
         r, h = Rect(), w.HWND(self.h)
+        u32.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
         u32.GetWindowRect(h, ctypes.byref(r))
-        u32.SetWindowPos(h, None, *sitio(x, y, r.r - r.l, r.b - r.t), 0, 0, 0x1 | 0x4 | 0x10)
+        u32.SetWindowPos(h, None, *sitio(icono, r.r - r.l, r.b - r.t), 0, 0, 0x1 | 0x4 | 0x10)
+        self.puesta = self._esquina()
         self.visible = True
         self.mini.show()
         u32.SetForegroundWindow(h)
         self.mini.evaluate_js("verse(true)")
+
+    def _esquina(self):
+        r = Rect()
+        u32.GetWindowRect(w.HWND(self.h), ctypes.byref(r))
+        return r.l, r.t
+
+    def _clic_fuera(self):
+        # Si se ha arrastrado a otro sitio es para tenerla a la vista: se queda
+        if self._esquina() == self.puesta:
+            self.ocultar()
 
     def ocultar(self):
         if not self.visible:
@@ -157,7 +178,7 @@ class Ventanas:
                         self.ultimo_uso = time.monotonic()
                         if orden[0] == "salir":
                             break
-                        self.mostrar(*orden[1:]) if orden[0] == "mini" else self.grande_()
+                        self.mostrar(orden[1]) if orden[0] == "mini" else self.grande_()
                     elif not self.visible and not self.grande and time.monotonic() - self.ultimo_uso > OCIO:
                         break
         except (EOFError, OSError):
