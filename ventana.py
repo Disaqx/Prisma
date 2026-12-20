@@ -164,8 +164,13 @@ class Ventanas:
         self.grande.events.closed += cerrada
 
         def con_icono(*_):
+            from System import Action
             from System.Drawing import Icon
-            self.grande.native.Icon = Icon(os.path.join(AQUI, "prisma.ico"))
+            f = self.grande and self.grande.native
+            if f:
+                # Desde el hilo de la ventana: ponerlo desde otro la dejaba colgada, porque
+                # pythonnet no suelta Python mientras asigna una propiedad
+                f.BeginInvoke(Action(lambda: setattr(f, "Icon", Icon(os.path.join(AQUI, "prisma.ico")))))
         self.grande.events.loaded += con_icono
 
     def escuchar(self):
