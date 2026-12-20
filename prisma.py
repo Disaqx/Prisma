@@ -28,11 +28,11 @@ NOMBRE = "Prisma-demo" if DEMO else "Prisma-app"
 TAREA = "Prisma"
 
 INICIAL = {"efecto": "duo", "paletas": DE_FABRICA, "brillo": 100, "velocidad": 45,
-           "apagadas": [], "conector": "D_LED1", "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
+           "apagadas": [], "conector_lianli": "D_LED2", "caja_aparte": False, "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
 MODOS = ("auto", "silencio", "normal", "turbo", "maximo", "manual")
 
 # Lo que se puede apagar por separado. Los Lian Li, hasta tres: es lo que alcanza el conector.
-PARTES = {"ram": "RAM", "placa": "Placa", "caja": "Caja", "tl1": "Lian Li 1", "tl2": "Lian Li 2", "tl3": "Lian Li 3"}
+PARTES = {"ram": "RAM", "caja": "Caja", "tl1": "Lian Li 1", "tl2": "Lian Li 2", "tl3": "Lian Li 3"}
 
 log = logging.getLogger("prisma")
 
@@ -63,7 +63,9 @@ def validar(cambio):
             ok[k] = int(min(100, max({"brillo": 5, "velocidad": 0}[k], v)))
         elif k == "apagadas" and isinstance(v, list):
             ok[k] = [p for p in PARTES if p in v]
-        elif k == "conector" and v in ("D_LED1", "D_LED2"):
+        elif k == "caja_aparte" and isinstance(v, bool):
+            ok[k] = v
+        elif k == "conector_lianli" and v in ("D_LED1", "D_LED2"):
             ok[k] = v
         elif k == "modo_vent" and v in MODOS:
             ok[k] = v

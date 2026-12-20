@@ -51,7 +51,7 @@ def sin_repetir(equipos):
     return unicos
 
 
-def apagar(c, aparato, zona, apagadas, conector="D_LED1"):
+def apagar(c, aparato, zona, apagadas, conector="D_LED2"):
     """Pone a negro lo que el usuario ha apagado. Cambia c y lo devuelve."""
     if aparato == "DRAM":
         if "ram" in apagadas:
@@ -63,8 +63,6 @@ def apagar(c, aparato, zona, apagadas, conector="D_LED1"):
         for i in range(0, len(c), LEDS_LIANLI):
             if f"tl{i // LEDS_LIANLI + 1}" in apagadas:
                 c[i:i + LEDS_LIANLI] = 0
-    elif "placa" in apagadas:
-        c[:] = 0
     return c
 
 
@@ -249,7 +247,7 @@ class MotorRGB:
                         partes = [apagar(self.dib.cuadro(len(d.leds), t, est, self.leer_temp(), i), "DRAM", "", fuera)]
                     else:
                         partes = [apagar(self.dib.cuadro(len(z.leds), t, est, self.leer_temp(), (i, j)), tipo(d), z.name, fuera,
-                                         est.get("conector", "D_LED1"))
+                                         est["conector_lianli"])
                                   for j, z in enumerate(d.zones) if len(z.leds)]
                     if not partes:
                         continue

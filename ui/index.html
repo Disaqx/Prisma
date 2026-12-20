@@ -64,7 +64,8 @@ nav .si{color:var(--texto);border-color:#fff;font-weight:600}
   </div>
   <div id="ajustes" hidden>
     <div class="ajuste"><div>Abrir Prisma al iniciar Windows<p>Arranca escondido junto al reloj y pone tus luces y ventiladores como los dejaste.</p></div><button class="interruptor" id="conWindows" role="switch" aria-label="Abrir Prisma al iniciar Windows"></button></div>
-    <div class="ajuste"><div>Conector de los Lian Li: <b id="conector"></b><p>Si al apagar un Lian Li se apagan los otros ventiladores de la caja, pulsa Cambiar.</p></div><button class="accion" id="cambiarConector">Cambiar</button></div>
+    <div class="ajuste"><div>Conector de los Lian Li: <b id="conector"></b><p>Si los botones de Lian Li no apagan nada, pulsa Cambiar.</p></div><button class="accion" id="cambiarConector">Cambiar</button></div>
+    <div class="ajuste"><div>Los otros ventiladores de la caja tienen su propio conector<p>Actívalo si los conectas al D_LED que dejan libre los Lian Li: así se apagan por separado. En el mismo conector copian al Lian Li 1.</p></div><button class="interruptor" id="cajaAparte" role="switch" aria-label="Los otros ventiladores de la caja tienen su propio conector"></button></div>
     <div class="ajuste" id="filaOtros"><div>Dejar que L-Connect y GIGABYTE Control Center arranquen con Windows<p>Si arrancan, pelean con Prisma por las luces. Apagado es lo normal si usas Prisma.</p></div><button class="interruptor" id="conOtros" role="switch" aria-label="Arranque de L-Connect y GIGABYTE Control Center"></button></div>
     <div class="ajuste" id="filaDevolver"><div>Devolver los Lian Li a L-Connect<p>Abre de nuevo sus servicios para que lleve él la velocidad.</p></div><button class="accion" id="devolver">Devolver</button></div>
   </div>
@@ -78,7 +79,8 @@ function montar(){
   COLORES.forEach(([n,h])=>{const b=boton("",()=>{const p=[...paleta()];p[hueco]=h;ponerPaleta(p)});b.className="color";b.dataset.h=h;
     const i=document.createElement("i");i.style.background=h;b.append(i,n);$("paleta").append(b)});
   $("pestanas").querySelectorAll("button").forEach(b=>b.onclick=()=>{pagina=b.dataset.p;pintar()});
-  $("cambiarConector").onclick=()=>cambiar({conector:A.conector==="D_LED1"?"D_LED2":"D_LED1"});
+  $("cambiarConector").onclick=()=>cambiar({conector_lianli:A.conector_lianli==="D_LED1"?"D_LED2":"D_LED1"});
+  $("cajaAparte").onclick=()=>cambiar({caja_aparte:!A.caja_aparte});
   $("probar").onclick=()=>api().probar_ventiladores();
   const conmutar=(id,clave,f)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;await f(!D.arranque[clave]);await leer();b.disabled=false};
   conmutar("conWindows","prisma",v=>api().arranque(v));conmutar("conOtros","otros",v=>api().arranque_otros(v));
@@ -86,7 +88,7 @@ function montar(){
   montarGrafico();animar();
 }
 function pintar(){
-  pintarComun();$("conector").textContent=A.conector;
+  pintarComun();$("conector").textContent=A.conector_lianli;$("cajaAparte").classList.toggle("si",A.caja_aparte);
   $("pestanas").querySelectorAll("button").forEach(b=>{b.classList.toggle("si",b.dataset.p===pagina);$(b.dataset.p).hidden=b.dataset.p!==pagina});
   const p=paleta(),papeles=efecto().papeles;hueco=Math.min(hueco,Math.max(0,p.length-1));
   $("huecos").replaceChildren(...p.map((h,i)=>{const b=boton("",()=>{hueco=i;pintar()}),c=document.createElement("i");c.style.background=h;
