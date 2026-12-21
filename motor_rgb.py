@@ -20,6 +20,7 @@ LEDS_POR_CONECTOR = 80   # con 20 solo encendía un Lian Li; con 80, los tres
 LEDS_LIANLI = 26         # cada ventilador TL; en el cable van uno detrás de otro
 FPS = 30
 FPS_RAM = 10             # la RAM va por SMBus, que es lento
+DORMIDO = 8              # segundos sin dar una vuelta: el PC estuvo suspendido
 
 
 def tipo(d):
@@ -226,6 +227,7 @@ class MotorRGB:
     def _bucle(self):
         from openrgb.utils import RGBColor
         ultimo, ram_t, repaso, corte = {}, 0.0, time.monotonic() + 3, -1e9
+        reloj = None
         while not self.parar.is_set():
             if self.pausado:
                 if self.cliente or self.proceso:
@@ -243,6 +245,15 @@ class MotorRGB:
                     self.mensaje = self.error = f"Sin luces: {e}"
                     self._soltar()
                     self.parar.wait(8)
+                reloj = time.time()      # conectar tarda: no cuenta como suspensión
+                continue
+            # Al despertar de la suspensión la placa y la RAM vuelven a su arcoíris de fábrica
+            # y no aceptan colores: hay que empezar de cero, como al abrir Prisma
+            antes, reloj = reloj, time.time()
+            if antes is not None and reloj - antes > DORMIDO:
+                log.info("el PC despertó tras %.0f s: vuelvo a preparar las luces", reloj - antes)
+                self.mensaje = "Preparando las luces tras la suspensión..."
+                self._soltar()
                 continue
             ini = time.monotonic()
             t, est = ini - self.t0, self.estado()

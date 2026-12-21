@@ -223,6 +223,49 @@ class Cortes(unittest.TestCase):
             time.sleep(0.3)
 
 
+class Suspension(unittest.TestCase):
+    def test_al_despertar_reinicia_el_motor(self):
+        import time
+        from types import SimpleNamespace as N
+        from unittest import mock
+        import logging
+        import openrgb
+        from openrgb.utils import DeviceType as T
+        import motor_rgb
+        conexiones, modos, reloj = [], [], [1000.0]
+
+        def equipo(t, zona, n):
+            z = N(name=zona, leds=[0] * n)
+            return N(name=zona, type=t, zones=[z], leds=z.leds, modes=[N(name="Direct")],
+                     set_mode=modos.append, set_colors=lambda c, fast: None)
+
+        def cliente(*a):
+            conexiones.append(1)
+            reloj[0] += 11                         # detectar el hardware tarda
+            return N(devices=[equipo(T.DRAM, "DRAM", 8), equipo(T.MOTHERBOARD, "D_LED2", 80)],
+                     disconnect=lambda: None, update=lambda: None)
+
+        def ahora():
+            reloj[0] += 0.03
+            return reloj[0]
+        m = motor_rgb.MotorRGB(lambda: INICIAL, lambda: 50)
+        m.PAUSA, m._ram = 0, 1
+        m._arrancar_servidor = lambda: setattr(m, "proceso", m.proceso or mock.Mock(poll=lambda: None))
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+        with mock.patch.object(openrgb, "OpenRGBClient", cliente), \
+                mock.patch.object(motor_rgb.time, "time", ahora):
+            m.iniciar()
+            time.sleep(1.2)
+            self.assertEqual((len(conexiones), len(modos)), (1, 2))
+            reloj[0] += 2400                       # 40 minutos suspendido
+            time.sleep(1.5)
+            m.parar.set()
+            time.sleep(0.3)
+        self.assertEqual(len(conexiones), 2)
+        self.assertEqual(len(modos), 4)            # placa y RAM, otra vez en modo directo
+
+
 class ApagarPorPartes(unittest.TestCase):
     def test_solo_se_apaga_lo_elegido(self):
         from motor_rgb import apagar
