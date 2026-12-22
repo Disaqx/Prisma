@@ -48,12 +48,16 @@ try {
         Start-Process $f -Wait
     }
     if (-not $SinAcceso) {
-        $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Prisma.lnk'))
-        $l.TargetPath = "$raiz\.venv\Scripts\pythonw.exe"
-        $l.Arguments = "`"$raiz\prisma.py`""
-        $l.WorkingDirectory = $raiz
-        $l.IconLocation = "$raiz\prisma.ico"
-        $l.Save()
+        # En el escritorio y en el menu Inicio, para que lo encuentre el buscador de Windows
+        foreach ($sitio in [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')) {
+            $l = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $sitio 'Prisma.lnk'))
+            $l.TargetPath = "$raiz\.venv\Scripts\pythonw.exe"
+            $l.Arguments = "`"$raiz\prisma.py`""
+            $l.WorkingDirectory = $raiz
+            $l.IconLocation = "$raiz\prisma.ico"
+            $l.Description = 'Luces, temperaturas y ventiladores'
+            $l.Save()
+        }
     }
     Write-Host ''
     Write-Host 'Listo. Abre Prisma desde el escritorio.' -ForegroundColor Green

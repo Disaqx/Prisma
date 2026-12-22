@@ -43,7 +43,7 @@ Lo mismo puede pasarle a un módulo de RAM si varios programas de luces le escri
 
 1. [Descarga el ZIP](../../archive/refs/heads/main.zip) y descomprímelo donde se vaya a quedar.
 2. Doble clic en `Instalar.bat`. Baja lo que falta de los sitios oficiales y comprueba cada archivo.
-3. Abre **Prisma** desde el escritorio y acepta el permiso de administrador: hace falta para leer sensores y para las luces de la RAM.
+3. Abre **Prisma** desde el escritorio o búscalo en el menú Inicio y acepta el permiso de administrador: hace falta para leer sensores y para las luces de la RAM.
 4. Si sale un aviso amarillo, pulsa **Cerrar y usar Prisma**. Cierra L-Connect y GIGABYTE Control Center hasta el próximo reinicio.
 5. En **Abrir en grande > Ajustes** puedes hacer que Prisma arranque con Windows y que los otros dos no.
 
@@ -75,7 +75,7 @@ En otros equipos puede funcionar, pero nadie lo ha comprobado. En **Ventiladores
 
 1. En **Ajustes**, apaga *Abrir Prisma al iniciar Windows*. Si vuelves a L-Connect, activa también su arranque y pulsa **Devolver**.
 2. Clic derecho en el icono > **Salir**.
-3. Borra la carpeta y el acceso directo del escritorio. PawnIO se quita aparte, desde las aplicaciones de Windows.
+3. Borra la carpeta y los accesos de Prisma del escritorio y del menú Inicio. PawnIO se quita aparte, desde las aplicaciones de Windows.
 
 ## Seguridad
 
