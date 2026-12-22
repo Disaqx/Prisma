@@ -66,6 +66,8 @@ nav .si{color:var(--texto);border-color:#fff;font-weight:600}
     <div class="ajuste"><div>Abrir Prisma al iniciar Windows<p>Arranca escondido junto al reloj y pone tus luces y ventiladores como los dejaste.</p></div><button class="interruptor" id="conWindows" role="switch" aria-label="Abrir Prisma al iniciar Windows"></button></div>
     <div class="ajuste"><div>Conector de los Lian Li: <b id="conector"></b><p>Si los botones de Lian Li no apagan nada, pulsa Cambiar.</p></div><button class="accion" id="cambiarConector">Cambiar</button></div>
     <div class="ajuste"><div>Los otros ventiladores de la caja tienen su propio conector<p>Actívalo si los conectas al D_LED que dejan libre los Lian Li: así se apagan por separado. En el mismo conector copian al Lian Li 1.</p></div><button class="interruptor" id="cajaAparte" role="switch" aria-label="Los otros ventiladores de la caja tienen su propio conector"></button></div>
+    <div class="ajuste"><div>Color al encender el PC<p>Se graba en la placa y la RAM, y los Lian Li lo copian: se ve desde que pulsas el botón de encendido hasta que arranca Prisma. <span id="grabado"></span></p></div>
+      <span class="fila" style="flex:none"><input type="color" id="colorEncendido" aria-label="Color al encender" style="width:42px;height:34px;border:0;padding:0;background:none;cursor:pointer"><button class="accion" id="grabar">Guardar</button></span></div>
     <div class="ajuste" id="filaOtros"><div>Dejar que L-Connect y GIGABYTE Control Center arranquen con Windows<p>Si arrancan, pelean con Prisma por las luces. Apagado es lo normal si usas Prisma.</p></div><button class="interruptor" id="conOtros" role="switch" aria-label="Arranque de L-Connect y GIGABYTE Control Center"></button></div>
     <div class="ajuste" id="filaDevolver"><div>Devolver los Lian Li a L-Connect<p>Abre de nuevo sus servicios para que lleve él la velocidad.</p></div><button class="accion" id="devolver">Devolver</button></div>
   </div>
@@ -83,12 +85,16 @@ function montar(){
   $("cajaAparte").onclick=()=>cambiar({caja_aparte:!A.caja_aparte});
   $("probar").onclick=()=>api().probar_ventiladores();
   const conmutar=(id,clave,f)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;await f(!D.arranque[clave]);await leer();b.disabled=false};
+  $("colorEncendido").onclick=()=>{tocado=Date.now()+600000};
+  $("grabar").onclick=async()=>{tocado=0;$("grabar").disabled=true;$("grabado").textContent="Grabando...";
+    await api().grabar_al_encender($("colorEncendido").value);setTimeout(()=>{$("grabar").disabled=false},4000)};
   conmutar("conWindows","prisma",v=>api().arranque(v));conmutar("conOtros","otros",v=>api().arranque_otros(v));
   $("devolver").onclick=async()=>{$("devolver").disabled=true;await api().devolver_lianli();$("devolver").disabled=false};
   montarGrafico();animar();
 }
 function pintar(){
   pintarComun();$("conector").textContent=A.conector_lianli;$("cajaAparte").classList.toggle("si",A.caja_aparte);
+  if(Date.now()-tocado>1500)$("colorEncendido").value=A.color_encendido;
   $("pestanas").querySelectorAll("button").forEach(b=>{b.classList.toggle("si",b.dataset.p===pagina);$(b.dataset.p).hidden=b.dataset.p!==pagina});
   const p=paleta(),papeles=efecto().papeles;hueco=Math.min(hueco,Math.max(0,p.length-1));
   $("huecos").replaceChildren(...p.map((h,i)=>{const b=boton("",()=>{hueco=i;pintar()}),c=document.createElement("i");c.style.background=h;
@@ -111,6 +117,7 @@ function leido(){
   $("resultado").textContent=r?.texto||(bien.length?`Obedecen: ${si.join(", ")||"ninguno"}. No cambian: ${no.join(", ")||"ninguno"}.`:"Los sube y los baja durante medio minuto para ver cuáles hacen caso.");
   $("conWindows").classList.toggle("si",!!D.arranque.prisma);$("conOtros").classList.toggle("si",!!D.arranque.otros);
   $("filaOtros").hidden=D.arranque.otros==null;$("filaDevolver").hidden=D.arranque.otros==null||D.lconnect;
+  const g=D.luces.grabado;if(g)$("grabado").textContent=g.mal.length?`No se pudo grabar en: ${g.mal.join(", ")}.`:`Grabado en ${g.bien} aparatos. Apaga el PC del todo para comprobarlo.`;
   pintarGrafico();
 }
 // ---- gráfico de la curva: la temperatura va a lo ancho y la velocidad a lo alto

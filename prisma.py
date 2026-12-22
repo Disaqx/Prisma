@@ -28,7 +28,7 @@ NOMBRE = "Prisma-demo" if DEMO else "Prisma-app"
 TAREA = "Prisma"
 
 INICIAL = {"efecto": "duo", "paletas": DE_FABRICA, "brillo": 100, "velocidad": 45,
-           "apagadas": [], "conector_lianli": "D_LED2", "caja_aparte": False, "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
+           "apagadas": [], "conector_lianli": "D_LED2", "caja_aparte": False, "color_encendido": "#ffffff", "modo_vent": "auto", "curva": [35, 40, 45, 55, 75, 95]}
 MODOS = ("auto", "silencio", "normal", "turbo", "maximo", "manual")
 
 # Lo que se puede apagar por separado. Los Lian Li, hasta tres: es lo que alcanza el conector.
@@ -63,6 +63,8 @@ def validar(cambio):
             ok[k] = int(min(100, max({"brillo": 5, "velocidad": 0}[k], v)))
         elif k == "apagadas" and isinstance(v, list):
             ok[k] = [p for p in PARTES if p in v]
+        elif k == "color_encendido" and es_color(v):
+            ok[k] = v.lower()
         elif k == "caja_aparte" and isinstance(v, bool):
             ok[k] = v
         elif k == "conector_lianli" and v in ("D_LED1", "D_LED2"):
@@ -96,7 +98,7 @@ def cargar():
 
 class Api:
     """Lo que las ventanas pueden pedir."""
-    PUBLICO = ("catalogo", "estado", "muestra", "cambiar", "usar_prisma", "devolver_lianli",
+    PUBLICO = ("catalogo", "estado", "muestra", "cambiar", "grabar_al_encender", "usar_prisma", "devolver_lianli",
                "probar_ventiladores", "arranque", "arranque_otros")
 
     def __init__(self):
@@ -139,7 +141,7 @@ class Api:
                 self._rgb.reanudar()
         return {**d, "ajustes": self._estado, "demo": DEMO, "arranque": self._arranque,
                 "luces": {"listo": self._rgb.listo, "mensaje": self._rgb.mensaje, "error": self._rgb.error,
-                          "aviso": self._rgb.aviso},
+                          "aviso": self._rgb.aviso, "grabado": self._rgb.grabado},
                 "fallo": self._fallo}
 
     def muestra(self):
@@ -156,6 +158,15 @@ class Api:
         self._guardar_t.daemon = True
         self._guardar_t.start()
         return self._estado
+
+    def grabar_al_encender(self, color):
+        """Botón: el color con el que se encienden las luces antes de que arranque Prisma."""
+        if not es_color(color):
+            raise ValueError("color no válido")
+        self._rgb.grabado = None
+        self._rgb.grabar = color.lower()
+        self._estado = {**self._estado, "color_encendido": color.lower()}
+        self._guardar()
 
     def probar_ventiladores(self):
         """Botón: sube y baja los ventiladores medio minuto y mira cuáles hacen caso."""

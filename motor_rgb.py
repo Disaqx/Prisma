@@ -87,6 +87,8 @@ class MotorRGB:
         self._ram = None          # módulos que debería haber
         self._intentos_ram = 0
         self.parar = threading.Event()
+        self.grabar = None           # color que se pide grabar en el hardware
+        self.grabado = None          # cómo fue la última vez, para la ventana
         self.pausado = False
         self.t0 = time.monotonic()
 
@@ -195,6 +197,32 @@ class MotorRGB:
         d.comms.send_header(d.id, PacketType.RGBCONTROLLER_UPDATEMODE, len(datos))
         d.comms.send_data(datos)
 
+    def _grabar_al_encender(self, color):
+        """Graba un color fijo en la placa y la RAM, que lo muestran al encender (antes de
+        Windows), y les devuelve el modo directo. Los Lian Li copian a la placa."""
+        from openrgb.utils import ModeColors, RGBColor
+        c = RGBColor(*(int(color[i:i + 2], 16) for i in (1, 3, 5)))
+        bien, mal = [], []
+        for d in self.equipos:
+            try:
+                modo = next(m for m in d.modes if m.name.lower() == "static")
+                if modo.color_mode == ModeColors.MODE_SPECIFIC:
+                    modo.colors = [c] * max(1, modo.colors_min or 1)
+                if getattr(modo, "brightness_max", None) is not None:
+                    modo.brightness = modo.brightness_max
+                d.set_mode(modo, save=True)
+                if modo.color_mode == ModeColors.PER_LED:
+                    d.set_colors([c] * len(d.leds), fast=True)
+                bien.append(d.name)
+            except Exception as e:
+                log.warning("no pude grabar %s: %r", d.name, e)
+                mal.append(d.name)
+        time.sleep(1.5)   # que el hardware termine de guardarlo
+        for d in self.equipos:
+            self._modo_directo(d)
+        log.info("color al encender %s grabado en %s; fallaron %s", color, bien, mal)
+        return bien, mal
+
     def _soltar(self, motor=True):
         """motor=False: solo suelta la conexión. Reiniciar el motor hace destellar todo el PC."""
         self.listo = False
@@ -255,6 +283,17 @@ class MotorRGB:
                 self.mensaje = "Preparando las luces tras la suspensión..."
                 self._soltar()
                 continue
+            if self.grabar:
+                color, self.grabar = self.grabar, None
+                try:
+                    bien, mal = self._grabar_al_encender(color)
+                    self.grabado = {"color": color, "bien": len(bien), "mal": mal}
+                except Exception as e:
+                    log.exception("grabando el color al encender")
+                    self.grabado = {"color": color, "bien": 0, "mal": [str(e)]}
+                    self._soltar(motor=False)
+                    continue
+                ultimo = {}
             ini = time.monotonic()
             t, est = ini - self.t0, self.estado()
             fuera = est.get("apagadas", ())

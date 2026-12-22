@@ -266,6 +266,34 @@ class Suspension(unittest.TestCase):
         self.assertEqual(len(modos), 4)            # placa y RAM, otra vez en modo directo
 
 
+class GrabarAlEncender(unittest.TestCase):
+    def test_graba_fijo_y_vuelve_a_directo(self):
+        from types import SimpleNamespace as N
+        from openrgb.utils import ModeColors as MC
+        from motor_rgb import MotorRGB
+        hechos = []
+
+        def equipo(nombre, cm):
+            modos = [N(name="Direct", color_mode=MC.PER_LED, colors_min=None),
+                     N(name="Static", color_mode=cm, colors_min=1 if cm == MC.MODE_SPECIFIC else None,
+                       brightness_max=100, brightness=0, colors=[])]
+            return N(name=nombre, modes=modos, leds=[0] * 8,
+                     set_mode=lambda m, save=False: hechos.append((nombre, m if isinstance(m, str) else m.name, save)),
+                     set_colors=lambda c, fast: hechos.append((nombre, "colores", c[0].red)))
+        m = MotorRGB(lambda: INICIAL, lambda: 50)
+        m.equipos = [equipo("RAM", MC.PER_LED), equipo("PLACA", MC.MODE_SPECIFIC)]
+        bien, mal = m._grabar_al_encender("#ff0000")
+        self.assertEqual((bien, mal), (["RAM", "PLACA"], []))
+        self.assertEqual(hechos, [("RAM", "Static", True), ("RAM", "colores", 255), ("PLACA", "Static", True),
+                                  ("RAM", "direct", False), ("PLACA", "direct", False)])
+        placa = m.equipos[1].modes[1]
+        self.assertEqual((placa.colors[0].red, placa.brightness), (255, 100))
+
+    def test_validar(self):
+        self.assertEqual(validar({"color_encendido": "#FFFFFF"}), {"color_encendido": "#ffffff"})
+        self.assertEqual(validar({"color_encendido": "blanco"}), {})
+
+
 class ApagarPorPartes(unittest.TestCase):
     def test_solo_se_apaga_lo_elegido(self):
         from motor_rgb import apagar

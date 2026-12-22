@@ -54,6 +54,7 @@ class Puente:
     def muestra(self): return self._pedir("muestra")
     def cambiar(self, cambio): return self._pedir("cambiar", cambio)
     def probar_ventiladores(self): return self._pedir("probar_ventiladores")
+    def grabar_al_encender(self, color): return self._pedir("grabar_al_encender", color)
     def usar_prisma(self): return self._largo("usar_prisma")
     def devolver_lianli(self): return self._largo("devolver_lianli")
     def arranque(self, si): return self._largo("arranque", si)

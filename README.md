@@ -22,6 +22,7 @@ Prisma lo lleva todo: las luces salen por la placa y los Lian Li las siguen por 
 ## Qué hace
 
 - **Luces:** 10 animaciones (degradado, cometa, arcoíris, fuego, psycho...), cada una con sus propias combinaciones, y hasta 6 colores a tu gusto.
+- **Color al encender:** se graba en la placa y la RAM, y se ve desde el botón de encendido hasta que arranca Prisma.
 - **Apagar por partes:** la RAM, cada Lian Li y los demás ventiladores de la caja. Estos últimos necesitan su propio conector `D_LED`: con un divisor en el de los Lian Li, copian al primero.
 - **Temperatura, consumo y uso** de CPU y gráfica.
 - **Ventiladores:** automático, silencio, normal, turbo, máximo, o **tu propia curva** arrastrando los puntos de un gráfico.
